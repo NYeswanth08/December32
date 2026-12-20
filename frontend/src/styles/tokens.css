@@ -1,0 +1,77 @@
+@font-face {
+  font-family: 'Manrope';
+  src: url('/fonts/manrope-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-italic-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* Core palette */
+  --midnight: #071426;
+  --winter: #112b49;
+  --aurora: #65ead0;
+  --ice: #f4faff;
+  --cyan: #a7e8ff;
+  --coral: #ff705b;
+  --coral-deep: #e0533f;
+  --muted: #a8bdd2;
+
+  /* Supporting tones */
+  --winter-deep: #0a1d35;
+  --winter-soft: #17385c;
+  --line: rgba(167, 232, 255, 0.16);
+  --line-strong: rgba(167, 232, 255, 0.3);
+  --surface: rgba(17, 43, 73, 0.68);
+  --surface-strong: rgba(17, 43, 73, 0.9);
+  --paper: #f6f1e7;
+  --paper-bright: #fffdf8;
+  --paper-line: #e6dece;
+  --ink: #071426;
+
+  /* Semantic */
+  --fit: #65ead0;
+  --fit-soft: rgba(101, 234, 208, 0.14);
+  --miss: #ff705b;
+  --miss-soft: rgba(255, 112, 91, 0.14);
+  --warn: #ffd27a;
+  --warn-soft: rgba(255, 210, 122, 0.12);
+  --focus: #65ead0;
+
+  /* Type */
+  --font-sans:
+    'Manrope', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --max-width: 1180px;
+  --header-h: 68px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 180ms;
+  --dur-med: 320ms;
+}

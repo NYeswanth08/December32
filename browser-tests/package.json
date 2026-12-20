@@ -1,0 +1,14 @@
+{
+  "name": "december32-browser-tests",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=desktop-1366",
+    "test:mobile": "playwright test --project=mobile-360"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.1"
+  }
+}

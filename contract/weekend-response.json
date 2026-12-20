@@ -1,0 +1,32 @@
+{
+  "original": {
+    "sessions_that_fit": 10,
+    "sessions_planned": 10,
+    "sessions_by_week": [
+      5,
+      5
+    ],
+    "conflicts_by_week": [
+      [],
+      []
+    ]
+  },
+  "revised": {
+    "sessions_that_fit": 6,
+    "sessions_planned": 10,
+    "sessions_by_week": [
+      3,
+      3
+    ],
+    "conflicts_by_week": [
+      [
+        "Sat 10:00",
+        "Sun 10:00"
+      ],
+      [
+        "Sat 10:00",
+        "Sun 10:00"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: December 32 schedule planner API (Lambda proxy adapter and HTTP API)
+
+Parameters:
+  StageName:
+    Type: String
+    Default: local
+    AllowedPattern: "^[A-Za-z0-9_-]{1,32}$"
+    Description: API Gateway stage name.
+  ThrottleRateLimit:
+    Type: Number
+    Default: 5
+    MinValue: 1
+    Description: Steady request rate limit per second for the stage.
+  ThrottleBurstLimit:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    Description: Burst request limit for the stage.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Handler: adapter.lambda_handler
+    Timeout: 10
+    MemorySize: 256
+    Architectures:
+      - x86_64
+
+Resources:
+  PlannerApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref StageName
+      # The deployed API requires AWS IAM authorization (SigV4) by default.
+      # Local SAM runs do not enforce IAM signatures, so the browser demo can
+      # use sam local start-api through the Vite proxy without credentials.
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ThrottleRateLimit
+        ThrottlingBurstLimit: !Ref ThrottleBurstLimit
+
+  PlannerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Description: Deterministic schedule planner and scorer for December 32
+      Environment:
+        Variables:
+          PYTHONDONTWRITEBYTECODE: "1"
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PlannerApi
+            Path: /api/health
+            Method: GET
+        Plan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PlannerApi
+            Path: /api/plan
+            Method: POST
+        Score:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PlannerApi
+            Path: /api/score
+            Method: POST
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the deployed HTTP API (requires AWS IAM authorization)
+    Value: !Sub "https://${PlannerApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}"
+  FunctionName:
+    Description: Name of the Lambda function
+    Value: !Ref PlannerFunction
