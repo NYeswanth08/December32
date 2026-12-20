@@ -26,6 +26,7 @@ function scrollToSection(id: string) {
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
   const [view, setView] = useState<View>('landing');
+  const [viewDirection, setViewDirection] = useState<'forward' | 'back'>('forward');
   const [apiState, setApiState] = useState<ApiConnectionState>({ status: 'checking' });
   const [fixtureMode, setFixtureMode] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false);
@@ -61,6 +62,7 @@ export default function App() {
   }, []);
 
   const goHome = useCallback(() => {
+    setViewDirection('back');
     setView('landing');
     if (typeof window !== 'undefined') {
       try {
@@ -74,6 +76,7 @@ export default function App() {
   const goLandingSection = useCallback(
     (id: string) => {
       if (view !== 'landing') {
+        setViewDirection('back');
         setView('landing');
         window.setTimeout(() => scrollToSection(id), 60);
       } else {
@@ -84,6 +87,7 @@ export default function App() {
   );
 
   const openStudent = useCallback(() => {
+    setViewDirection('forward');
     setView('student');
     if (typeof window !== 'undefined') {
       try {
@@ -95,6 +99,7 @@ export default function App() {
   }, []);
 
   const openPersonal = useCallback(() => {
+    setViewDirection('forward');
     setView('personal');
     if (typeof window !== 'undefined') {
       try {
@@ -165,39 +170,41 @@ export default function App() {
         </div>
       )}
 
-      {view === 'landing' && (
-        <Landing
-          apiState={apiState}
-          fixtureMode={fixtureMode}
-          evidence={evidence}
-          paused={motionPaused}
-          reducedMotion={reducedMotion}
-          onTryStudent={openStudent}
-          onUsePersonal={openPersonal}
-        />
-      )}
+      <div className="viewStage" key={view} data-direction={viewDirection}>
+        {view === 'landing' && (
+          <Landing
+            apiState={apiState}
+            fixtureMode={fixtureMode}
+            evidence={evidence}
+            paused={motionPaused}
+            reducedMotion={reducedMotion}
+            onTryStudent={openStudent}
+            onUsePersonal={openPersonal}
+          />
+        )}
 
-      {view === 'student' && (
-        <StudentJourney
-          apiState={apiState}
-          fixtureMode={fixtureMode}
-          reducedMotion={reducedMotion}
-          onEvidence={recordEvidence}
-          onExit={goHome}
-          onTryPersonal={openPersonal}
-        />
-      )}
+        {view === 'student' && (
+          <StudentJourney
+            apiState={apiState}
+            fixtureMode={fixtureMode}
+            reducedMotion={reducedMotion}
+            onEvidence={recordEvidence}
+            onExit={goHome}
+            onTryPersonal={openPersonal}
+          />
+        )}
 
-      {view === 'personal' && (
-        <PersonalJourney
-          apiState={apiState}
-          fixtureMode={fixtureMode}
-          reducedMotion={reducedMotion}
-          onEvidence={recordEvidence}
-          onExit={goHome}
-          onTryStudent={openStudent}
-        />
-      )}
+        {view === 'personal' && (
+          <PersonalJourney
+            apiState={apiState}
+            fixtureMode={fixtureMode}
+            reducedMotion={reducedMotion}
+            onEvidence={recordEvidence}
+            onExit={goHome}
+            onTryStudent={openStudent}
+          />
+        )}
+      </div>
 
       {view !== 'landing' && (
         <footer className="journeyFooter">

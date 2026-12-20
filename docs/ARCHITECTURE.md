@@ -42,5 +42,5 @@ Browser (in-memory only)                          Backend (stateless JSON API)
 
 ## Known v1 Limits
 
-- The v1 `/api/plan` contract accepts only `{"weeks": [4 lists]}` and ranks against the fixed `Mon–Fri 19:00` baseline (5 × 60 = 300 min/week). Proposed v2 schema lives in `handoff/API-EXTENSION.md` (not implemented).
+- The v1 `/api/plan` contract accepts only `{"weeks": [4 lists]}` and ranks against the fixed `Mon–Fri 19:00` baseline (5 × 60 = 300 min/week). Any custom-frequency or custom-baseline extension requires a separate versioned v2 schema.
 - AWS SAM CLI `1.175.0` passed `sam validate --lint`, `sam build`, and direct Python verification of the built `.aws-sam/build/PlannerFunction` artifact. Containerized `sam local invoke` / `sam local start-api` require Docker/Podman (not installed on this machine), and no cloud Lambda deployment has been performed.

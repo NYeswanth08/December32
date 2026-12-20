@@ -219,7 +219,7 @@ describe('December 32 redesigned experience', () => {
     await user.click(screen.getByRole('tab', { name: /Week 1/i }));
 
     expect(screen.getByTestId('to-review-btn')).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /Confirm all 6 weeks are free/i }));
+    await user.click(screen.getByRole('button', { name: /Confirm remaining free time for all 6 weeks/i }));
     expect(screen.getByTestId('to-review-btn')).toBeEnabled();
     await user.click(screen.getByTestId('to-review-btn'));
 
@@ -295,7 +295,7 @@ describe('December 32 redesigned experience', () => {
     await user.click(screen.getByRole('button', { name: 'December 32 home' }));
     await user.click(screen.getByRole('button', { name: /Use my schedule/i }));
     await user.click(screen.getByRole('button', { name: /Set my availability/i }));
-    await user.click(screen.getByRole('button', { name: /Confirm all 6 weeks are free/i }));
+    await user.click(screen.getByRole('button', { name: /Confirm remaining free time for all 6 weeks/i }));
     await user.click(screen.getByTestId('to-review-btn'));
     await user.click(screen.getByRole('checkbox', { name: /I agree to send my anonymous busy-time/i }));
     await user.click(screen.getByTestId('plan-my-week-btn'));

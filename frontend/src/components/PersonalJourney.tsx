@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -111,6 +111,8 @@ export function PersonalJourney({
   onTryStudent,
 }: PersonalJourneyProps) {
   const [stage, setStage] = useState<Stage>(1);
+  const [stageDirection, setStageDirection] = useState<'forward' | 'back'>('forward');
+  const prevStageRef = useRef<Stage>(1);
   const [goalLabel, setGoalLabel] = useState('Studying');
   const [customGoal, setCustomGoal] = useState('');
   const [goalError, setGoalError] = useState<string | null>(null);
@@ -377,6 +379,13 @@ export function PersonalJourney({
     setFormError(null);
   }, [resetPlan]);
 
+  useEffect(() => {
+    const previous = prevStageRef.current;
+    if (previous === stage) return;
+    setStageDirection(stage > previous ? 'forward' : 'back');
+    prevStageRef.current = stage;
+  }, [stage]);
+
   const goToStage = useCallback(
     (next: Stage) => {
       setFormError(null);
@@ -596,7 +605,7 @@ export function PersonalJourney({
               </span>
             </label>
             <button type="button" className="btn btn--quiet btn--small" onClick={handleConfirmAll}>
-              <Check size={15} aria-hidden="true" /> Confirm all 6 weeks are free
+              <Check size={15} aria-hidden="true" /> Confirm remaining free time for all 6 weeks
             </button>
           </div>
         </div>
@@ -1198,10 +1207,12 @@ export function PersonalJourney({
         </div>
 
         <div className="journeyCard">
-          {stage === 1 && renderGoal()}
-          {stage === 2 && renderAvailability()}
-          {stage === 3 && renderReview()}
-          {stage === 4 && renderResults()}
+          <div className="stepStage" key={stage} data-direction={stageDirection}>
+            {stage === 1 && renderGoal()}
+            {stage === 2 && renderAvailability()}
+            {stage === 3 && renderReview()}
+            {stage === 4 && renderResults()}
+          </div>
         </div>
       </div>
     </main>

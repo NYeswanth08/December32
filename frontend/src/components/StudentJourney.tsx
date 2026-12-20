@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -89,6 +89,8 @@ export function StudentJourney({
   onTryPersonal,
 }: StudentJourneyProps) {
   const [step, setStep] = useState<StudentStep>('goal');
+  const [stepDirection, setStepDirection] = useState<'forward' | 'back'>('forward');
+  const prevStepRef = useRef<StudentStep>('goal');
   const timeZone = useMemo(() => getBrowserTimeZone(), []);
   const weekInfos = useMemo(
     () => buildSixWeekDates(DEFAULT_START_MONDAY, timeZone),
@@ -116,6 +118,146 @@ export function StudentJourney({
   useEffect(() => {
     scrollTop(reducedMotion);
   }, [step, reducedMotion]);
+
+  useEffect(() => {
+    const previous = prevStepRef.current;
+    if (previous === step) return;
+    setStepDirection(STEP_INDEX[step] >= STEP_INDEX[previous] ? 'forward' : 'back');
+    prevStepRef.current = step;
+  }, [step]);
+
+  // Signature move: lift each conflicting session and fly it to the revised slot.
+  useLayoutEffect(() => {
+    if (step !== 'solution' || !frozenPlan || reducedMotion) return;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (document.querySelector('.app.motion-paused')) return;
+    if (typeof Element === 'undefined' || !('animate' in Element.prototype)) return;
+    const root = rootRef.current;
+    if (!root) return;
+
+    const diff = diffPlans(frozenPlan.response.original, frozenPlan.response.revised);
+    const pairs = diff.movedOut
+      .map((from, index) => ({ from, to: diff.movedIn[index] }))
+      .filter((pair): pair is { from: SlotLabel; to: SlotLabel } => Boolean(pair.to));
+    if (pairs.length === 0) return;
+
+    let cancelled = false;
+    let layer: HTMLDivElement | null = null;
+    const animations: Animation[] = [];
+    const cleanupTimers: number[] = [];
+
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      layer = document.createElement('div');
+      layer.className = 'moveFlyLayer';
+      layer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(layer);
+
+      const sourceCells = Array.from(
+        root.querySelectorAll<HTMLElement>('.planCard:not(.planCard--revised) .slotCell--conflict')
+      );
+      const destCells = Array.from(
+        root.querySelectorAll<HTMLElement>('.planCard--revised .slotCell--moved')
+      );
+      const findCell = (cells: HTMLElement[], slot: SlotLabel) => {
+        const dayName = DAY_FULL_NAMES[getSlotDay(slot)];
+        const time = getSlotStartTime(slot);
+        return cells.find((cell) => {
+          const label = cell.getAttribute('aria-label') || '';
+          return label.includes(` ${dayName} `) && label.includes(time);
+        });
+      };
+
+      pairs.forEach(({ from, to }, index) => {
+        const source = findCell(sourceCells, from);
+        const target = findCell(destCells, to);
+        if (!source || !target) return;
+        const s = source.getBoundingClientRect();
+        const d = target.getBoundingClientRect();
+        if (s.width === 0 || d.width === 0) return;
+        const dx = d.left - s.left;
+        const dy = d.top - s.top;
+        const ghost = document.createElement('div');
+        ghost.className = 'moveFly';
+        const fromEl = document.createElement('span');
+        fromEl.className = 'moveFly__from';
+        fromEl.textContent = from;
+        const toEl = document.createElement('span');
+        toEl.className = 'moveFly__to';
+        toEl.textContent = to;
+        ghost.append(fromEl, toEl);
+        ghost.style.left = `${s.left}px`;
+        ghost.style.top = `${s.top}px`;
+        ghost.style.width = `${Math.max(s.width, 92)}px`;
+        ghost.style.height = `${s.height}px`;
+        layer!.appendChild(ghost);
+
+        const delay = 120 + index * 180;
+        const flight = ghost.animate(
+          [
+            { transform: 'translate3d(0, 0, 0) scale(1) rotate(0deg)', opacity: 0, offset: 0 },
+            { transform: 'translate3d(0, -10px, 0) scale(1.08) rotate(-4deg)', opacity: 1, offset: 0.16 },
+            {
+              transform: `translate3d(${dx * 0.24}px, ${dy * 0.24 - 36}px, 0) scale(1.1) rotate(-5deg)`,
+              opacity: 1,
+              offset: 0.4,
+            },
+            {
+              transform: `translate3d(${dx * 0.72}px, ${dy * 0.72 - 26}px, 0) scale(1.05) rotate(3deg)`,
+              opacity: 1,
+              offset: 0.72,
+            },
+            {
+              transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.96) rotate(0deg)`,
+              opacity: 1,
+              offset: 0.9,
+            },
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.04) rotate(0deg)`, opacity: 0, offset: 1 },
+          ],
+          { duration: 1050, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+        );
+        animations.push(flight);
+        flight.finished
+          .then(() => {
+            ghost.remove();
+            if (cancelled) return;
+            target.classList.add('is-landed');
+            const settle = target.animate(
+              [
+                { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(101, 234, 208, 0)' },
+                {
+                  transform: 'scale(1.15)',
+                  boxShadow: '0 0 0 6px rgba(101, 234, 208, 0.34)',
+                  offset: 0.45,
+                },
+                { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(101, 234, 208, 0)' },
+              ],
+              { duration: 680, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            );
+            animations.push(settle);
+            const timer = window.setTimeout(() => target.classList.remove('is-landed'), 900);
+            cleanupTimers.push(timer);
+          })
+          .catch(() => {
+            ghost.remove();
+          });
+      });
+    }, 520);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(startTimer);
+      cleanupTimers.forEach((timer) => window.clearTimeout(timer));
+      animations.forEach((animation) => {
+        try {
+          animation.cancel();
+        } catch {
+          // Ignore animations that already finished.
+        }
+      });
+      layer?.remove();
+    };
+  }, [step, frozenPlan, reducedMotion]);
 
   const goTo = useCallback((next: StudentStep) => setStep(next), []);
 
@@ -548,10 +690,12 @@ export function StudentJourney({
         </div>
 
         <div className="journeyCard">
-          {step === 'goal' && renderGoal()}
-          {step === 'reality' && renderReality()}
-          {step === 'solution' && renderSolution()}
-          {step === 'reveal' && renderReveal()}
+          <div className="stepStage" key={step} data-direction={stepDirection}>
+            {step === 'goal' && renderGoal()}
+            {step === 'reality' && renderReality()}
+            {step === 'solution' && renderSolution()}
+            {step === 'reveal' && renderReveal()}
+          </div>
         </div>
       </div>
     </main>

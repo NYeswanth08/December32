@@ -18,6 +18,16 @@ December 32 is built for:
 
 ---
 
+## Screenshots
+
+| Landing (`1366×900`) | Unseen Holdout Reveal (`1366×900`) | Mobile (`360×800`) |
+| --- | --- | --- |
+| ![December 32 landing page](docs/screenshots/landing-desktop.png) | ![December 32 holdout reveal comparing Original 5/10 vs Revised 9/10](docs/screenshots/reveal-desktop.png) | ![December 32 mobile landing view](docs/screenshots/landing-mobile.png) |
+
+*(Synthetic fictional student example shown above. No real user calendars or personal data appear in any screenshot.)*
+
+---
+
 ## Two Guided Journeys
 
 1. **Landing page:** Animated tear-off **December 32** desk calendar (with pause-motion and reduced-motion support), `"Try the student demo"` and `"Use my schedule"` buttons, `"How it works"`, and an `"Under the hood"` architecture & sanitized evidence panel.
@@ -65,6 +75,7 @@ flowchart LR
 - **Shared Contract (`contract/` & `checks/`):** Unmodified v1 baseline and verification script.
 - **Browser Tests (`browser-tests/`):** Playwright end-to-end suite covering `1366×900`, `768×1024`, and `360×800`.
 - **Synthetic Fixtures (`test-data/`):** Fictional `.ics` files for local import and edge-case testing.
+- **Reproducible Verification Scripts (`scripts/`):** `scripts/verify_sam_artifacts.py` tests the SAM-built `.aws-sam/build/PlannerFunction` artifact directly against synthetic API Gateway v2 event fixtures.
 
 ---
 
@@ -125,11 +136,20 @@ npm install
 npm test
 ```
 
-Latest verified results (see `handoff/UI-RESULTS.md` and `handoff/API-RESULTS.md`):
+### Reproducible AWS SAM artifact verification (from project root)
+
+After `sam build --template infra/template.yaml`:
+
+```powershell
+py scripts/verify_sam_artifacts.py
+```
+
+Latest verified results:
 - `checks/verify_demo.py` (offline & live `127.0.0.1:8787`): **PASS**
 - `backend/tests/` (`unittest`): **60/60 PASS**
+- `scripts/verify_sam_artifacts.py` (direct Python execution of `.aws-sam/build/PlannerFunction/adapter.py`): **8/8 PASS**
 - `frontend`: `typecheck` **PASS**, Vitest **6/6 files, 39/39 tests PASS**, `vite build` **PASS**
-- `browser-tests`: Playwright across `1366×900`, `768×1024`, `360×800`: **12/12 PASS**
+- `browser-tests`: Playwright across `1366×900`, `768×1024`, `360×800` against `dist/` preview + live local API: **21/21 PASS**
 
 ---
 
@@ -141,7 +161,7 @@ Latest verified results (see `handoff/UI-RESULTS.md` and `handoff/API-RESULTS.md
   - `sam --version` → **PASS** (`SAM CLI, version 1.175.0`)
   - `sam validate --template infra/template.yaml --lint` → **PASS** (`cfn-lint 1.58.0`)
   - `sam build --template infra/template.yaml` → **PASS** (`Build Succeeded`, built artifacts in `.aws-sam/build/PlannerFunction/`)
-  - Direct Python execution of the SAM-built `.aws-sam/build/PlannerFunction/adapter.py` artifact against `infra/events/{health,plan,score,weekend}-v2.json` (plus changed-input, named-stage, and duplicate-key checks) → **PASS**
+  - `py scripts/verify_sam_artifacts.py` (direct Python execution of the SAM-built `.aws-sam/build/PlannerFunction/adapter.py` artifact against `infra/events/{health,plan,score,weekend}-v2.json`, plus changed-input, named-stage `/local/api/health`, and duplicate-key checks) → **PASS**
 - **AWS SAM container execution (`sam local invoke` / `sam local start-api`):** **Blocked on this machine** — no Docker/Podman container runtime is installed (`Error: Running AWS SAM projects locally requires a container runtime`).
 - **AWS Lambda / API Gateway cloud deployment:** **Not executed.** No paid cloud resources were created.
 - **Amazon Bedrock / Amplify / DynamoDB / Cognito:** **Not used** by this v1 build. Manual controls work without any AI model.
